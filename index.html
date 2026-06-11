@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>PerfumePay | Gestão de Clientes, Produtos e Vendas</title>
+  <meta name="description" content="Aplicação mobile-first para gestão de clientes, produtos e vendas de perfumes." />
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Bibliotecas externas usadas apenas no front-end -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div>
+        <span class="eyebrow">Gestão comercial</span>
+        <h1>PerfumePay</h1>
+        <p>Clientes, produtos, vendas, parcelas e relatórios em um só lugar.</p>
+      </div>
+
+      <button class="icon-button" id="themeToggle" type="button" title="Alternar tema" aria-label="Alternar tema">
+        <span>◐</span>
+      </button>
+    </header>
+
+    <main class="main-content">
+      <!-- DASHBOARD -->
+      <section class="screen active" id="dashboardScreen" aria-labelledby="dashboardTitle">
+        <div class="section-heading">
+          <div>
+            <h2 id="dashboardTitle">Dashboard</h2>
+            <p>Resumo geral do negócio</p>
+          </div>
+          <button class="secondary-button compact" id="seedDemoBtn" type="button">Dados demo</button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span>Total de clientes</span>
+            <strong id="totalClientes">0</strong>
+          </article>
+          <article class="stat-card purple">
+            <span>Produtos cadastrados</span>
+            <strong id="totalProdutos">0</strong>
+          </article>
+          <article class="stat-card success">
+            <span>Total vendido</span>
+            <strong id="totalVendido">R$ 0,00</strong>
+          </article>
+          <article class="stat-card warning">
+            <span>Total pendente</span>
+            <strong id="totalPendente">R$ 0,00</strong>
+          </article>
+          <article class="stat-card">
+            <span>Qtd. de vendas</span>
+            <strong id="quantidadeVendas">0</strong>
+          </article>
+        </div>
+
+        <div class="charts-grid">
+          <article class="content-card chart-card">
+            <div class="card-title-row">
+              <div>
+                <h3>Vendas por status</h3>
+                <p>Pagas, pendentes e atrasadas</p>
+              </div>
+            </div>
+            <canvas id="statusChart" height="220"></canvas>
+          </article>
+
+          <article class="content-card chart-card">
+            <div class="card-title-row">
+              <div>
+                <h3>Financeiro</h3>
+                <p>Recebido x pendente</p>
+              </div>
+            </div>
+            <canvas id="financeChart" height="220"></canvas>
+          </article>
+        </div>
+
+        <article class="content-card utilities-card">
+          <div class="card-title-row">
+            <div>
+              <h3>Exportações e backup</h3>
+              <p>Salve relatórios ou restaure seus dados locais</p>
+            </div>
+          </div>
+
+          <div class="utility-grid">
+            <button class="secondary-button" id="exportClientsBtn" type="button">Exportar clientes Excel</button>
+            <button class="secondary-button" id="exportProductsBtn" type="button">Exportar produtos Excel</button>
+            <button class="secondary-button" id="exportSalesBtn" type="button">Exportar vendas Excel</button>
+            <button class="secondary-button" id="exportPdfBtn" type="button">Exportar relatório PDF</button>
+            <button class="secondary-button" id="backupBtn" type="button">Backup JSON</button>
+            <label class="secondary-button file-button" for="restoreInput">Restaurar Backup JSON</label>
+            <input type="file" id="restoreInput" accept="application/json,.json" hidden />
+          </div>
+        </article>
+      </section>
+
+      <!-- CLIENTES -->
+      <section class="screen" id="clientsScreen" aria-labelledby="clientsTitle">
+        <div class="section-heading">
+          <div>
+            <h2 id="clientsTitle">Clientes</h2>
+            <p>Cadastro simples com WhatsApp direto</p>
+          </div>
+        </div>
+
+        <article class="content-card">
+          <div class="card-title-row">
+            <div>
+              <h3 id="clientFormTitle">Novo cliente</h3>
+              <p>Somente os dados necessários para vender rápido</p>
+            </div>
+            <button class="ghost-button hidden" id="cancelClientEditBtn" type="button">Cancelar edição</button>
+          </div>
+
+          <form class="form-grid" id="clientForm" autocomplete="off">
+            <input type="hidden" id="clientId" />
+
+            <label>
+              Nome completo
+              <input id="clientName" type="text" placeholder="Ex: Ana Carolina Silva" required />
+            </label>
+
+            <label>
+              CPF
+              <input id="clientCpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required />
+            </label>
+
+            <label class="full">
+              WhatsApp
+              <input id="clientWhatsapp" type="tel" placeholder="(00) 90000-0000" required />
+            </label>
+
+            <button class="primary-button full" type="submit">Salvar cliente</button>
+          </form>
+        </article>
+
+        <article class="content-card">
+          <div class="card-title-row">
+            <div>
+              <h3>Lista de clientes</h3>
+              <p>Toque em histórico ou abra o WhatsApp direto</p>
+            </div>
+          </div>
+
+          <div class="search-box">
+            <span>⌕</span>
+            <input id="clientSearch" type="search" placeholder="Buscar por nome, CPF ou WhatsApp..." />
+          </div>
+
+          <div class="client-list" id="clientList"></div>
+        </article>
+      </section>
+
+      <!-- PRODUTOS -->
+      <section class="screen" id="productsScreen" aria-labelledby="productsTitle">
+        <div class="section-heading">
+          <div>
+            <h2 id="productsTitle">Produtos</h2>
+            <p>Cadastre os perfumes uma vez e use nas vendas</p>
+          </div>
+        </div>
+
+        <article class="content-card">
+          <div class="card-title-row">
+            <div>
+              <h3 id="productFormTitle">Novo produto</h3>
+              <p>O preço será puxado automaticamente na venda</p>
+            </div>
+            <button class="ghost-button hidden" id="cancelProductEditBtn" type="button">Cancelar edição</button>
+          </div>
+
+          <form class="form-grid" id="productForm" autocomplete="off">
+            <input type="hidden" id="productId" />
+
+            <label>
+              Nome do perfume
+              <input id="productName" type="text" placeholder="Ex: Good Girl 80ml" required />
+            </label>
+
+            <label>
+              Valor unitário
+              <input id="productPrice" type="number" min="0" step="0.01" placeholder="0,00" required />
+            </label>
+
+            <label class="full">
+              Código / Categoria <small>(opcional)</small>
+              <input id="productCategory" type="text" placeholder="Ex: Feminino, Masculino, Importado, Linha premium..." />
+            </label>
+
+            <button class="primary-button full" type="submit">Salvar produto</button>
+          </form>
+        </article>
+
+        <article class="content-card">
+          <div class="card-title-row">
+            <div>
+              <h3>Produtos cadastrados</h3>
+              <p>Edite preços sem precisar alterar a tela de vendas</p>
+            </div>
+          </div>
+
+          <div class="search-box">
+            <span>⌕</span>
+            <input id="productSearch" type="search" placeholder="Buscar produto ou categoria..." />
+          </div>
+
+          <div class="product-list" id="productList"></div>
+        </article>
+      </section>
+
+      <!-- VENDAS -->
+      <section class="screen" id="salesScreen" aria-labelledby="salesTitle">
+        <div class="section-heading">
+          <div>
+            <h2 id="salesTitle">Vendas</h2>
+            <p>Escolha cliente, produto e quantidade</p>
+          </div>
+        </div>
+
+        <article class="content-card">
+          <div class="card-title-row">
+            <div>
+              <h3 id="saleFormTitle">Nova venda</h3>
+              <p>O preço vem do produto cadastrado</p>
+            </div>
+            <button class="ghost-button hidden" id="cancelSaleEditBtn" type="button">Cancelar edição</button>
+          </div>
+
+          <form class="form-grid" id="saleForm" autocomplete="off">
+            <input type="hidden" id="saleId" />
+
+            <label class="full">
+              Cliente
+              <select id="saleClient" required>
+                <option value="">Selecione um cliente</option>
+              </select>
+            </label>
+
+            <label class="full">
+              Produto / Perfume
+              <select id="saleProduct" required>
+                <option value="">Selecione um produto</option>
+              </select>
+            </label>
+
+            <label>
+              Valor unitário
+              <input id="saleUnitValue" type="number" min="0" step="0.01" placeholder="0,00" readonly />
+            </label>
+
+            <label>
+              Quantidade
+              <input id="saleQuantity" type="number" min="1" step="1" value="1" required />
+            </label>
+
+            <label>
+              Data da compra
+              <input id="saleDate" type="date" required />
+            </label>
+
+            <label>
+              Número de parcelas
+              <input id="saleInstallments" type="number" min="1" step="1" value="1" required />
+            </label>
+
+            <label>
+              Possui acréscimo?
+              <select id="saleHasIncrease">
+                <option value="nao">Não</option>
+                <option value="sim">Sim</option>
+              </select>
+            </label>
+
+            <label>
+              Percentual de acréscimo
+              <input id="saleIncreasePercent" type="number" min="0" step="0.01" placeholder="0" disabled />
+            </label>
+
+            <label class="full">
+              Status
+              <select id="saleStatus" required>
+                <option value="Pendente">Pendente</option>
+                <option value="Pago">Pago</option>
+                <option value="Atrasado">Atrasado</option>
+              </select>
+            </label>
+
+            <div class="finance-preview full" id="financePreview">
+              <div>
+                <span>Valor total</span>
+                <strong id="previewTotal">R$ 0,00</strong>
+              </div>
+              <div>
+                <span>Valor final</span>
+                <strong id="previewFinal">R$ 0,00</strong>
+              </div>
+              <div>
+                <span>Parcela</span>
+                <strong id="previewInstallment">R$ 0,00</strong>
+              </div>
+            </div>
+
+            <button class="primary-button full" type="submit">Salvar venda</button>
+          </form>
+        </article>
+
+        <article class="content-card">
+          <div class="card-title-row">
+            <div>
+              <h3>Lista de vendas</h3>
+              <p>Filtre por situação financeira</p>
+            </div>
+          </div>
+
+          <div class="filter-chips" role="tablist" aria-label="Filtros de vendas">
+            <button class="chip active" data-filter="Todos" type="button">Todos</button>
+            <button class="chip" data-filter="Pago" type="button">Pagos</button>
+            <button class="chip" data-filter="Pendente" type="button">Pendentes</button>
+            <button class="chip" data-filter="Atrasado" type="button">Atrasados</button>
+          </div>
+
+          <div class="sales-list" id="salesList"></div>
+        </article>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button class="nav-item active" data-target="dashboardScreen" type="button">
+        <span>▣</span>
+        Dashboard
+      </button>
+      <button class="nav-item" data-target="clientsScreen" type="button">
+        <span>◎</span>
+        Clientes
+      </button>
+      <button class="nav-item" data-target="productsScreen" type="button">
+        <span>◈</span>
+        Produtos
+      </button>
+      <button class="nav-item" data-target="salesScreen" type="button">
+        <span>◆</span>
+        Vendas
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL HISTÓRICO DO CLIENTE -->
+  <div class="modal-backdrop hidden" id="clientModal" role="dialog" aria-modal="true" aria-labelledby="modalClientName">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Histórico do cliente</span>
+          <h2 id="modalClientName">Cliente</h2>
+          <p id="modalClientInfo">Dados do cliente</p>
+        </div>
+        <button class="icon-button" id="closeClientModal" type="button" aria-label="Fechar histórico">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="stats-grid small">
+          <article class="stat-card">
+            <span>Total gasto</span>
+            <strong id="modalTotalGasto">R$ 0,00</strong>
+          </article>
+          <article class="stat-card success">
+            <span>Total pago</span>
+            <strong id="modalTotalPago">R$ 0,00</strong>
+          </article>
+          <article class="stat-card warning">
+            <span>Total pendente</span>
+            <strong id="modalTotalPendente">R$ 0,00</strong>
+          </article>
+        </div>
+
+        <div class="client-detail-box" id="modalClientDetails"></div>
+
+        <h3 class="modal-subtitle">Compras e parcelas</h3>
+        <div class="history-list" id="modalSalesHistory"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
